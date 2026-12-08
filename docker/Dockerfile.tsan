@@ -1,0 +1,25 @@
+# CPython 3.14 free-threaded, built with ThreadSanitizer, for the gate 4 stress run (Q4).
+#   docker build -f docker/Dockerfile.tsan -t lake-frame-tsan:arm64 .
+ARG BASE=lake-frame-dev:arm64
+FROM ${BASE}
+ARG CPYTHON=3.14.10
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      pkg-config libssl-dev zlib1g-dev libffi-dev libbz2-dev liblzma-dev libzstd-dev libsqlite3-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+# CPython's own suppressions for known races in the interpreter are kept beside the install.
+RUN curl -fsSL "https://www.python.org/ftp/python/${CPYTHON}/Python-${CPYTHON}.tar.xz" | tar -xJ -C /usr/src \
+ && cd "/usr/src/Python-${CPYTHON}" \
+ && ./configure CC=clang-19 CXX=clang++-19 --disable-gil --with-thread-sanitizer \
+      --prefix=/opt/py-tsan --with-ensurepip=no \
+ && make -j"$(nproc)" \
+ && make install \
+ && cp Tools/tsan/suppressions_free_threading.txt /opt/py-tsan/tsan-suppressions.txt \
+ && cd / && rm -rf "/usr/src/Python-${CPYTHON}"
+
+ENV TSAN_OPTIONS="suppressions=/opt/py-tsan/tsan-suppressions.txt"
+RUN uv venv --python /opt/py-tsan/bin/python3.14t /opt/venv/tsan \
+ && uv pip install --python /opt/venv/tsan/bin/python -r /opt/requirements-test.txt \
+ && /opt/venv/tsan/bin/python -c "import sys, sysconfig; assert sysconfig.get_config_var('Py_GIL_DISABLED') == 1; assert '-fsanitize=thread' in sysconfig.get_config_var('CONFIG_ARGS') or '--with-thread-sanitizer' in sysconfig.get_config_var('CONFIG_ARGS'); print(sys.version)"

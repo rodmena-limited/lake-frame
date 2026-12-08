@@ -1,0 +1,25 @@
+# CPython 3.14 debug build with AddressSanitizer, for the Python-boundary fuzzer and the
+# sanitizer runs of the test suite (Q3, Q10).
+#   docker build -f docker/Dockerfile.asan -t lake-frame-asan:arm64 .
+ARG BASE=lake-frame-dev:arm64
+FROM ${BASE}
+ARG CPYTHON=3.14.10
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      pkg-config libssl-dev zlib1g-dev libffi-dev libbz2-dev liblzma-dev libzstd-dev libsqlite3-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+# The interpreter itself leaks at exit by design, so leak detection is off while it builds.
+ENV ASAN_OPTIONS="detect_leaks=0"
+RUN curl -fsSL "https://www.python.org/ftp/python/${CPYTHON}/Python-${CPYTHON}.tar.xz" | tar -xJ -C /usr/src \
+ && cd "/usr/src/Python-${CPYTHON}" \
+ && ./configure CC=clang-19 CXX=clang++-19 --with-pydebug --with-address-sanitizer \
+      --prefix=/opt/py-asan --with-ensurepip=no \
+ && make -j"$(nproc)" \
+ && make install \
+ && cd / && rm -rf "/usr/src/Python-${CPYTHON}"
+
+RUN uv venv --python /opt/py-asan/bin/python3.14d /opt/venv/asan \
+ && uv pip install --python /opt/venv/asan/bin/python -r /opt/requirements-test.txt \
+ && /opt/venv/asan/bin/python -c "import sys, sysconfig; assert hasattr(sys, 'gettotalrefcount'); assert '--with-address-sanitizer' in sysconfig.get_config_var('CONFIG_ARGS'); print(sys.version)"

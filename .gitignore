@@ -1,0 +1,23 @@
+# Build output
+build/
+dist/
+out/
+*.egg-info/
+*.so
+*.o
+*.gcda
+*.gcno
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+# Fuzzing: crash artefacts stay local; fuzz/corpus/ is committed
+crash-*
+leak-*
+timeout-*
+oom-*
+slow-unit-*
