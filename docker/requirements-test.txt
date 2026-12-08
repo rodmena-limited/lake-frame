@@ -1,0 +1,3 @@
+# Test tools installed in every interpreter of the gate images.
+pytest==9.2.0
+setuptools==84.2.1

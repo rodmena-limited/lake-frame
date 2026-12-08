@@ -2,7 +2,7 @@
 
 **Lake Kernel MOD-01: framing and integrity checksums.** `lake-frame` wraps one encoded payload in a 24-byte self-verifying header and provides the CRC-32C and XXH3 digests used across the kernel.
 
-Status: specification version 1.0 (5 December 2026). Nothing is implemented yet; this repository is where the module gets built.
+Status: specification version 1.0 (5 December 2026). Under construction. The build plan, acceptance criteria and milestones are in [SPECS/1-lake-frame-v1.md](SPECS/1-lake-frame-v1.md). Milestone M0 gives an importable module with its constants and error mapping; the checksum and frame functions arrive in M1 and M2.
 
 ## Start here
 
@@ -72,18 +72,33 @@ python3 spec/codec_ref.py
 - **Gaps and contradictions.** Open an issue in this repository with the requirement ID in the title. Do not patch the documents under `spec` locally; they are replaced as a whole when a new version is issued.
 - **Shared definitions.** Payload types, stream kinds, logical types, hash bytes and predicate semantics change only in the Common contract, for every team at once.
 
-## Suggested layout
-
-This layout is a suggestion, not a requirement.
+## Layout
 
 ```
-src/             C11 sources and headers
-lake_frame/      CPython extension glue and the importable package
-tests/golden/    frozen hex fixtures from the specification
-tests/property/  differential tests against the reference model
-fuzz/            one harness per decode or deserialise entry point
+src/c/core/      the C11 library; it does not include Python.h
+src/c/ext/       the CPython binding (one translation unit with the core)
+src/c/vendor/    xxhash.h 0.8.4, pinned by SHA-256 (see its README)
+src/lake_frame/  the importable package
+tests/           pytest suite; run against the source tree and against the installed wheel
+tools/           build and gate scripts
+docker/          the Linux images the gates run in
+SPECS/           the build plan and its decision record
 spec/            the hand-over documents and reference model
 ```
+
+## Build and test
+
+Development and gate runs happen in Linux containers. Linux on x86_64 and aarch64 is the only supported platform for
+now; FreeBSD and macOS come later.
+
+```sh
+make image      # docker/Dockerfile.dev: GCC 14, clang 19, CPython 3.13, 3.14 and 3.15, default and free-threaded
+make matrix     # every interpreter with GCC and clang: a dev build tested in place, then a release wheel
+                # installed in a fresh venv and tested from outside the tree
+```
+
+`LKF_BUILD` selects the build flavour (`release`, `dev`, `coverage`, `asan`, `tsan`); see `setup.py`. Testing builds
+carry test hooks, and `lake_frame._build_info()["testing"]` says whether the loaded build has them.
 
 ## Sibling repositories
 
