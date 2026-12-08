@@ -31,7 +31,8 @@ asan:
 	  && cd /w && CC=clang LKF_BUILD=asan /opt/venv/asan/bin/python setup.py -q build_ext --inplace \
 	  && PYTHONPATH=src /opt/venv/asan/bin/python -m pytest -p no:cacheprovider tests'
 
-# Q4 stress gate: 16 threads for 10 s on each interpreter (PYS=cp314t narrows it).
+# Q4 stress gate: 16 threads for 10 s, then the writer-thread test for 10 s, on each
+# interpreter (PYS=cp314t narrows it).
 stress:
 	$(DOCKER) $(IMAGE) sh /src/tools/stress_test.sh $(PYS)
 

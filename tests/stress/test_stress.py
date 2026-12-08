@@ -1,5 +1,5 @@
-"""Q4 (gate 4) for the checksums: sixteen threads over shared read-only buffers and over
-shared XXH3_64 and XXH3_128 objects, with results that can be checked exactly.
+"""Q4 (gate 4): sixteen threads over shared XXH3_64 and XXH3_128 objects, and over shared
+read-only buffers and frames, with results that can be checked exactly.
 
 Every thread feeds the same chunk into a shared object, so after k updates in total its
 digest is the digest of the chunk repeated k times, whichever thread did them. A table of
@@ -54,6 +54,7 @@ def test_sixteen_threads_share_objects_and_buffers(shared):
         assert sys._is_gil_enabled() is False
     read_only = [bytes(range(256)) * 20, b"lake" * 16]  # 5,120 and 64 bytes: both sides of the threshold
     expected = [(lf.crc32c(b), lf.xxh3_64(b, 3), lf.xxh3_128(b, 3)) for b in read_only]
+    frames = [lf.encode_frame(b, 9, len(b)) for b in read_only]
     failures = []
     start = threading.Barrier(THREADS)
 
@@ -76,6 +77,12 @@ def test_sixteen_threads_share_objects_and_buffers(shared):
             for b, (c, x64, x128) in zip(read_only, expected, strict=True):
                 if (lf.crc32c(b), lf.xxh3_64(b, 3), lf.xxh3_128(b, 3)) != (c, x64, x128):
                     failures.append(("read-only", tid, len(b)))
+            for b, frame in zip(read_only, frames, strict=True):
+                f = lf.decode_frame(frame, lf.MAX_PAYLOAD_BYTES)
+                if f.payload != b or lf.peek_header(frame) != (9, 0, len(b), len(b)):
+                    failures.append(("frame", tid, len(b)))
+                if step % 16 == 0 and lf.encode_frame(b, 9, len(b)) != frame:
+                    failures.append(("encode", tid, len(b)))
 
     threads = [threading.Thread(target=worker, args=(t,)) for t in range(THREADS)]
     for t in threads:

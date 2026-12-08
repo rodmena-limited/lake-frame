@@ -33,11 +33,7 @@ static PyObject *ext_xxh3_new(PyTypeObject *type, PyObject *args, PyObject *kwar
     }
     ext_xxh3 *self = (ext_xxh3 *)type->tp_alloc(type, 0); /* zeroed: the mutex starts unlocked */
     if (self == NULL) {
-        if (!PyErr_ExceptionMatches(PyExc_MemoryError)) {
-            return NULL;
-        }
-        PyErr_Clear();
-        return ext_raise(LKF_ERR_FRAME_NO_MEMORY, "%s object", sig->fname);
+        return ext_as_no_memory("%s object", sig->fname);
     }
     self->wide = wide;
     self->seed = seed;
