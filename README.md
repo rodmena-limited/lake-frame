@@ -2,7 +2,7 @@
 
 **Lake Kernel MOD-01: framing and integrity checksums.** `lake-frame` wraps one encoded payload in a 24-byte self-verifying header and provides the CRC-32C and XXH3 digests used across the kernel.
 
-Status: specification version 1.0 (5 December 2026). Under construction. The build plan, acceptance criteria and milestones are in [SPECS/1-lake-frame-v1.md](SPECS/1-lake-frame-v1.md). Milestone M0 gives an importable module with its constants and error mapping; the checksum and frame functions arrive in M1 and M2.
+Status: specification version 1.0 (5 December 2026). Under construction. The build plan, acceptance criteria and milestones are in [SPECS/1-lake-frame-v1.md](SPECS/1-lake-frame-v1.md). Milestone M0 gave an importable module with its constants and error mapping. M1 adds `crc32c`, `xxh3_64`, `xxh3_128` and the streaming `XXH3_64` and `XXH3_128` types. The frame functions arrive in M2.
 
 ## Start here
 
@@ -77,9 +77,12 @@ python3 spec/codec_ref.py
 ```
 src/c/core/      the C11 library; it does not include Python.h
 src/c/ext/       the CPython binding (one translation unit with the core)
+src/c/gen/       CRC-32C tables written by tools/gen_crc_tables.py (do not edit)
 src/c/vendor/    xxhash.h 0.8.4, pinned by SHA-256 (see its README)
 src/lake_frame/  the importable package
 tests/           pytest suite; run against the source tree and against the installed wheel
+tests/reference/ pure-Python CRC-32C and XXH3 models, the oracles for the differential tests
+tests/c/         C tests of the core, built without Python
 tools/           build and gate scripts
 docker/          the Linux images the gates run in
 SPECS/           the build plan and its decision record
@@ -95,7 +98,14 @@ now; FreeBSD and macOS come later.
 make image      # docker/Dockerfile.dev: GCC 14, clang 19, CPython 3.13, 3.14 and 3.15, default and free-threaded
 make matrix     # every interpreter with GCC and clang: a dev build tested in place, then a release wheel
                 # installed in a fresh venv and tested from outside the tree
+make ctest      # the C tests of the core with GCC, clang, and clang with ASAN and UBSAN
+make image-asan # adds a debug CPython 3.14 built with ASAN
+make asan       # the Python suite against an ASAN and UBSAN build of the extension, under that CPython
+make stress     # 16 threads for 10 s over shared XXH3 objects and buffers, on every interpreter
 ```
+
+`ARCH=amd64` runs any of these in the x86_64 image, which Docker emulates on Apple silicon. `PYS=cp314t` narrows
+`matrix` and `stress` to one interpreter.
 
 `LKF_BUILD` selects the build flavour (`release`, `dev`, `coverage`, `asan`, `tsan`); see `setup.py`. Testing builds
 carry test hooks, and `lake_frame._build_info()["testing"]` says whether the loaded build has them.

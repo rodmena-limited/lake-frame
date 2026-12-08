@@ -47,7 +47,7 @@ def test_version_and_wire_constants():
 
 def test_build_info_describes_this_build():
     info = lake_frame._build_info()
-    assert set(info) == {"wire_version", "testing", "compiler", "arch", "xxhash", "free_threaded"}
+    assert set(info) == {"wire_version", "testing", "compiler", "arch", "xxhash", "free_threaded", "crc32c_hw"}
     assert info["wire_version"] == lake_frame.WIRE_VERSION
     assert info["arch"] == platform.machine()
     assert info["xxhash"] == "0.8.4"
