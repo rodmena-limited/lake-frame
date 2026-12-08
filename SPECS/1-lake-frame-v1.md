@@ -204,3 +204,30 @@ buffer at about 120 ns per call; `.status` on built-in exceptions.
   `PROT_NONE` page on either side (`tests/test_guard_pages.py`), so the binding's buffer handling is covered too.
 - 2026-12-08 (M1): the stress test runs for 2 s by default so the matrix stays short. The Q4 gate run sets
   `LKF_STRESS_SECONDS=10`.
+- 2026-12-08 (M2): `decode_frame` returns `lake_frame.Frame`, a struct sequence (a `tuple` subclass with named
+  fields), created per module in module state. The spec names the result `Frame` and describes it as a tuple. A plain
+  tuple was the alternative and lost because callers would have to index `frame[3]` for the payload, while a struct
+  sequence unpacks and compares exactly like the tuple. `peek_header` returns a plain 4-tuple, as the spec says.
+- 2026-12-08 (M2): `encode_frame` copies the payload into the output first and computes the payload CRC from that
+  copy. The frame it returns is then consistent even if another thread writes to the caller's buffer meanwhile.
+  `frame_header` reads the caller's payload once, for the CRC.
+- 2026-12-08 (M2): for `decode_frame` the 4,096-byte release threshold (G4) applies to `payload_length`, the bytes
+  the payload CRC reads, not to `len(buf)`. `peek_header` reads 24 bytes and never releases the thread state.
+- 2026-12-08 (M2): the REQ-SYS-007 writer-thread test puts the shared buffer against a `PROT_NONE` page and runs in a
+  child process, so a double fetch that reads past the buffer crashes on every build. The planned ASAN run could not
+  catch it: the ASAN CPython has a GIL, and there the writer cannot run inside the decoder's short window.
+- 2026-12-08 (M2): found while testing, a CPython defect outside this module. On free-threaded 3.13.18 and 3.14.10
+  (3 of 3 runs each) and 3.15.2 (1 of 3), three threads that slice and release views of one shared `memoryview`
+  leave it marked released, and every later use raises `ValueError: operation forbidden on released memoryview
+  object`. The default 3.14 build never did. Plain Python reproduces it without lake-frame. The likely cause is the
+  memoryview export counter, which concurrent views update without synchronisation. `decode_frame` on a shared
+  memoryview is affected the same way, so each thread should hold its own view. Not yet reported upstream.
+- 2026-12-08 (M2): the emulated x86_64 matrix found a compiler-made double fetch. The header was copied with
+  `memcpy` into a local and checked from the copy. At `-O3`, GCC 14 removed the copy, which C allows because it may
+  assume no other thread writes `buf`. It then loaded bytes 8 to 15 from `buf` twice: once for checks 5 and 7, and
+  once for the `raw_length` and `payload_length` it returned. Under the writer test, `decode_frame` returned a
+  header no thread had written (type 3 with lengths 0). The copy now uses `volatile` byte loads
+  (`lkf_fetch_header`). The disassembly of GCC and clang at `-O3`, on x86_64 and aarch64, shows each header byte
+  loaded once and nothing read from `buf` afterwards. Before the fix, 1 of 3 ten-second writer runs on cp313t (GCC,
+  emulated x86_64) failed. After it, 6 of 6 passed. `make stress` now runs the writer test for 10 s per interpreter,
+  because a 1-second run seldom hits the window.

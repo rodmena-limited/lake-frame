@@ -2,7 +2,7 @@
 
 **Lake Kernel MOD-01: framing and integrity checksums.** `lake-frame` wraps one encoded payload in a 24-byte self-verifying header and provides the CRC-32C and XXH3 digests used across the kernel.
 
-Status: specification version 1.0 (5 December 2026). Under construction. The build plan, acceptance criteria and milestones are in [SPECS/1-lake-frame-v1.md](SPECS/1-lake-frame-v1.md). Milestone M0 gave an importable module with its constants and error mapping. M1 adds `crc32c`, `xxh3_64`, `xxh3_128` and the streaming `XXH3_64` and `XXH3_128` types. The frame functions arrive in M2.
+Status: specification version 1.0 (5 December 2026). Under construction. The build plan, acceptance criteria and milestones are in [SPECS/1-lake-frame-v1.md](SPECS/1-lake-frame-v1.md). Milestone M0 gave an importable module with its constants and error mapping. M1 added `crc32c`, `xxh3_64`, `xxh3_128` and the streaming `XXH3_64` and `XXH3_128` types. M2 adds the frame functions `encode_frame`, `frame_header`, `peek_header` and `decode_frame`. The fuzzing, TSAN, coverage and benchmark gates come in M3.
 
 ## Start here
 
@@ -81,7 +81,7 @@ src/c/gen/       CRC-32C tables written by tools/gen_crc_tables.py (do not edit)
 src/c/vendor/    xxhash.h 0.8.4, pinned by SHA-256 (see its README)
 src/lake_frame/  the importable package
 tests/           pytest suite; run against the source tree and against the installed wheel
-tests/reference/ pure-Python CRC-32C and XXH3 models, the oracles for the differential tests
+tests/reference/ pure-Python CRC-32C, XXH3 and frame models, the oracles for the differential tests
 tests/c/         C tests of the core, built without Python
 tools/           build and gate scripts
 docker/          the Linux images the gates run in

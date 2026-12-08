@@ -53,3 +53,22 @@ static PyObject *ext_raise(lkf_status status, const char *fmt, ...) {
     PyErr_SetRaisedException(exc); /* steals exc */
     return NULL;
 }
+
+/* After a failed CPython allocation: turn its MemoryError into ERR_FRAME_NO_MEMORY with a
+ * detail, and leave any other exception as it is. Returns NULL. */
+static PyObject *ext_as_no_memory(const char *fmt, ...) {
+    if (!PyErr_ExceptionMatches(PyExc_MemoryError)) {
+        return NULL;
+    }
+    PyErr_Clear();
+    va_list ap;
+    va_start(ap, fmt);
+    PyObject *detail = PyUnicode_FromFormatV(fmt, ap);
+    va_end(ap);
+    if (detail == NULL) {
+        return NULL;
+    }
+    (void)ext_raise(LKF_ERR_FRAME_NO_MEMORY, "%U", detail);
+    Py_DECREF(detail);
+    return NULL;
+}

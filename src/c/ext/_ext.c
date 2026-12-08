@@ -16,6 +16,7 @@
 typedef struct {
     PyTypeObject *xxh3_64_type;
     PyTypeObject *xxh3_128_type;
+    PyTypeObject *frame_type; /* lake_frame.Frame, the result of decode_frame */
 #ifdef LKF_TESTING
     atomic_ullong detach_count; /* calls that released the thread state (gap G4) */
     atomic_int fail_next_alloc; /* make the next XXH3 state allocation fail (coverage, Q5) */
@@ -34,6 +35,7 @@ static int ext_test_fail_alloc(ext_state *st) { return atomic_exchange_explicit(
 #include "ext/ext_args.c"
 #include "ext/ext_checksum.c"
 #include "ext/ext_xxh3.c"
+#include "ext/ext_frame.c"
 #include "ext/ext_testhooks.c"
 
 #if defined(__x86_64__)
@@ -65,6 +67,7 @@ static PyMethodDef ext_methods[] = {
      "_build_info() -> dict\n\nWire version, compiler, architecture, vendored xxHash version, whether this is a "
      "free-threaded build, whether test hooks are compiled in, and the CRC-32C path this CPU offers."},
     EXT_CHECKSUM_METHODS
+    EXT_FRAME_METHODS
     EXT_TEST_METHODS
     {NULL, NULL, 0, NULL},
 };
@@ -85,6 +88,8 @@ static int ext_exec(PyObject *module) {
     ext_state *st = PyModule_GetState(module);
     if (ext_add_type(module, &ext_xxh3_64_spec, &st->xxh3_64_type) < 0 ||
         ext_add_type(module, &ext_xxh3_128_spec, &st->xxh3_128_type) < 0 ||
+        (st->frame_type = PyStructSequence_NewType(&ext_frame_desc)) == NULL ||
+        PyModule_AddType(module, st->frame_type) < 0 ||
         ext_add_u32(module, "WIRE_VERSION", LKF_WIRE_VERSION) < 0 ||
         ext_add_u32(module, "MAX_FRAME_BYTES", LKF_MAX_FRAME_BYTES) < 0 ||
         ext_add_u32(module, "MAX_PAYLOAD_BYTES", LKF_MAX_PAYLOAD_BYTES) < 0) {
@@ -97,6 +102,7 @@ static int ext_traverse(PyObject *module, visitproc visit, void *arg) {
     ext_state *st = PyModule_GetState(module);
     Py_VISIT(st->xxh3_64_type);
     Py_VISIT(st->xxh3_128_type);
+    Py_VISIT(st->frame_type);
     return 0;
 }
 
@@ -104,6 +110,7 @@ static int ext_clear(PyObject *module) {
     ext_state *st = PyModule_GetState(module);
     Py_CLEAR(st->xxh3_64_type);
     Py_CLEAR(st->xxh3_128_type);
+    Py_CLEAR(st->frame_type);
     return 0;
 }
 

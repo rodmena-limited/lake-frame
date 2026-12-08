@@ -5,3 +5,4 @@
 #include "core/lkf_status.c"
 #include "core/lkf_crc32c.c"
 #include "core/lkf_xxh.c"
+#include "core/lkf_frame.c"
