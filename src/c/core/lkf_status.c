@@ -1,4 +1,6 @@
 /* Status names. The table is const: REQ-SYS-001 forbids mutable global state only. */
+#include <stddef.h>
+
 #include "core/lkf_status.h"
 
 static const char *const lkf_status_names[LKF_STATUS_COUNT] = {

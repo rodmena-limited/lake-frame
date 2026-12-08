@@ -22,6 +22,7 @@ for py in $INTERPS; do
             || { cat wheel.log; exit 1; }
         uv venv -q --python "/opt/venv/$py/bin/python" "$w/wv"
         uv pip install -q --python "$w/wv/bin/python" -r /opt/requirements-test.txt "$w"/dist/*.whl
+        case "$py" in *t) ;; *) uv pip install -q --python "$w/wv/bin/python" -r /opt/requirements-oracle.txt ;; esac
         echo "wheel: $(basename "$w"/dist/*.whl)"
         cd /
         "$w/wv/bin/python" "$w/tools/check_compiler.py" "$cc"

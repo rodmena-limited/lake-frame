@@ -46,7 +46,9 @@ elif MODE == "coverage":
 elif MODE == "asan":
     san = ["-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-sanitize-recover=all"]
     cflags += ["-O1", "-g", *san, *testing]
-    ldflags += [*san, "-shared-libasan"]
+    # The ASAN CPython links the sanitizer runtime statically and exports its symbols, so
+    # the extension resolves them from the interpreter and must not load a second runtime.
+    ldflags += [*san]
     macros += [("LKF_TESTING", "1")]
 elif MODE == "tsan":
     cflags += ["-O1", "-g", "-fsanitize=thread", *testing]

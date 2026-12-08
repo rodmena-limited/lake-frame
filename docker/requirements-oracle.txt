@@ -1,0 +1,4 @@
+# Second oracles for the differential tests (Q2), installed on the default builds only.
+# They are C libraries, so the pure-Python models in tests/reference/ stay the primary oracle.
+crc32c==2.9.post0
+xxhash==4.1.0

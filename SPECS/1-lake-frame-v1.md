@@ -194,3 +194,13 @@ buffer at about 120 ns per call; `.status` on built-in exceptions.
 - 2026-12-08: hypothesis is not used. Version 6.170 ships a PyO3 extension that refuses to build for free-threaded
   3.13, so it cannot install on cp313t. The differential tests use seeded `random.Random` generators, which Q2 asks
   for anyway.
+- 2026-12-08 (M1): the `MemoryError` path of `XXH3_64()` and `XXH3_128()` is covered by a testing-build hook,
+  `_fail_next_alloc()`, which makes the next state allocation fail. `_testcapi.set_nomemory` cannot reach it because
+  `XXH3_createState()` calls the C library's `malloc`, which CPython's allocator hooks do not replace. Q5 still uses
+  `set_nomemory` for the binding's own allocations.
+- 2026-12-08 (M1): the second oracles are pinned at PyPI `crc32c==2.9.post0` and `xxhash==4.1.0`
+  (`docker/requirements-oracle.txt`), installed in the default-build venvs only.
+- 2026-12-08 (M1): besides the C exact-size sweep, REQ-SYS-008 has a Python test that places each input against a
+  `PROT_NONE` page on either side (`tests/test_guard_pages.py`), so the binding's buffer handling is covered too.
+- 2026-12-08 (M1): the stress test runs for 2 s by default so the matrix stays short. The Q4 gate run sets
+  `LKF_STRESS_SECONDS=10`.
